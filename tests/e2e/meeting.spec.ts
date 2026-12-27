@@ -1,0 +1,87 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('engineering, sales and country presets, custom role and saved preferences',async({page})=>{
+  await page.goto('/');
+  await expect(page.locator('#hourly')).toHaveText('$675.00');
+  await expect(page.locator('#estimated-cost')).toHaveText('$337.50');
+  await page.getByLabel('Team preset').selectOption('Sales');
+  await expect(page.locator('#hourly')).toHaveText('$1,090.00');
+  await expect(page.locator('#attendee-count')).toHaveText('10 people');
+  await page.getByLabel('Rate profile').selectOption('IN');
+  await expect(page.locator('#hourly')).toHaveText('₹27,250.00');
+  await page.getByRole('button',{name:'Add designation'}).click();
+  await page.getByLabel('Designation for group 5').fill('Consultant');
+  await expect(page.getByLabel('Hourly rate (INR) for group 5')).toHaveValue('2400');
+  await page.getByLabel('Hourly rate (INR) for group 5').fill('3000');
+  await page.getByLabel('People for group 5').fill('2');
+  await expect(page.locator('#hourly')).toHaveText('₹33,250.00');
+  await page.reload();
+  await expect(page.locator('#hourly')).toHaveText('₹33,250.00');
+  await page.getByRole('button',{name:'Remove Consultant group 5'}).click();
+  await expect(page.locator('#hourly')).toHaveText('₹27,250.00');
+});
+test('quick mode, timer, pause, resume, end, receipt, reset and PNG download',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Quick',exact:true}).click();
+  await page.getByLabel('Number of people').fill('4');
+  await page.getByLabel('Average cost / hour (USD)').fill('90');
+  await expect(page.locator('#hourly')).toHaveText('$360.00');
+  await page.getByRole('button',{name:'Start meter'}).click();
+  await expect(page.getByLabel('Number of people')).toBeDisabled();
+  await expect(page.locator('#live-cost')).not.toHaveText('$0.00');
+  await page.getByRole('button',{name:'Pause meter'}).click();
+  const paused=await page.locator('#live-cost').textContent();
+  await page.waitForTimeout(350);
+  await expect(page.locator('#live-cost')).toHaveText(paused!);
+  await page.getByRole('button',{name:'Resume meter'}).click();
+  await expect(page.locator('#live-cost')).not.toHaveText(paused!);
+  await page.getByRole('button',{name:'End meeting'}).click();
+  await expect(page.getByRole('heading',{name:'Your meeting receipt'})).toBeVisible();
+  await expect(page.locator('#receipt-items')).toContainText('4 × Attendees');
+  await expect(page.locator('#receipt-total')).toHaveText((await page.locator('#live-cost').textContent())!);
+  const pending=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download PNG'}).click();
+  const download=await pending;expect(download.suggestedFilename()).toBe('this-meeting-costs-receipt.png');
+  await page.getByRole('button',{name:'Start another meeting'}).click();
+  await expect(page.locator('#live-cost')).toHaveText('$0.00');
+  await expect(page.getByLabel('Number of people')).toBeEnabled();
+});
+test('rejects invalid rows, accepts zero, preserves separate mode drafts',async({page})=>{
+  await page.goto('/');
+  await page.getByLabel('People for group 1').fill('0');
+  await expect(page.getByRole('button',{name:'Start meter'})).toBeDisabled();
+  await page.getByLabel('People for group 1').fill('1');
+  await page.getByLabel('Hourly rate (USD) for group 1').fill('0');
+  await expect(page.getByRole('button',{name:'Start meter'})).toBeEnabled();
+  await page.getByRole('button',{name:'Quick',exact:true}).click();
+  await page.getByRole('button',{name:'Detailed',exact:true}).click();
+  await expect(page.getByLabel('Hourly rate (USD) for group 1')).toHaveValue('0');
+});
+test('mobile fit and automated accessibility checks in ready and receipt states',async({page})=>{
+  await page.setViewportSize({width:320,height:740});await page.goto('/');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const ready=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(ready.violations).toEqual([]);
+  await page.getByLabel('Team preset').selectOption('Sales');
+  await page.getByLabel('Rate profile').selectOption('IN');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole('button',{name:'Start meter'}).click();
+  await page.getByRole('button',{name:'End meeting'}).click();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const ended=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(ended.violations).toEqual([]);
+});
+
+test('no external runtime calls and receipt copy',async({page,context,browserName})=>{
+  const external:string[]=[];
+  page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173')&&!r.url().startsWith('data:')) external.push(r.url());});
+  if(browserName==='chromium') await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await page.goto('/');
+  await page.getByRole('button',{name:'Start meter'}).click();
+  await page.getByRole('button',{name:'End meeting'}).click();
+  await page.getByRole('button',{name:'Copy text'}).click();
+  await expect(page.locator('#copy-status')).toContainText(/Receipt copied|Copy the selected/);
+  if(browserName==='chromium') expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('THIS MEETING COSTS.');
+  expect(external).toEqual([]);
+});

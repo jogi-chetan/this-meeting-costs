@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#eae8df">
+    <meta name="description" content="This could've been an email. A free taxi meter for meetings that calculates the cost of everyone in the room.">
+    <meta property="og:title" content="This Meeting Costs.">
+    <meta property="og:description" content="A taxi meter for meetings. Watch your quick sync turn into a line item.">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <title>This Meeting Costs. — This could've been an email.</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#setup">Skip to meeting setup</a>
+    <div class="page">
+      <header class="site-header">
+        <a class="wordmark" href="./" aria-label="This Meeting Costs home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>THIS MEETING COSTS<span class="brand-dot">.</span></span></a>
+        <span class="project-label">2027 SIDE PROJECTS / 01</span>
+      </header>
+      <main>
+        <div class="intro">
+          <div>
+            <h1>This could’ve been<br class="desktop-break"> an email<span class="brand-dot">.</span></h1>
+            <p>A taxi meter for meetings. Watch your ‘quick sync’ turn into a line item.</p>
+          </div>
+          <span class="privacy"><span class="privacy-dot"></span> Private by design. Runs on your device.</span>
+        </div>
+        <div class="workspace">
+          <section class="meter" aria-labelledby="meter-title">
+              <div class="meter-top">
+                <h2 id="meter-title">MEETING FARE</h2>
+                <span id="meter-status" class="status" data-state="ready" role="status"><i aria-hidden="true"></i><span id="status-text">STANDBY</span></span>
+              </div>
+              <div class="display">
+                <div class="display-caption"><span>EST. COST</span><span id="display-currency">USD</span></div>
+                <div class="cost-display" id="live-cost">$0.00</div>
+                <div class="readouts">
+                  <div><span>ELAPSED TIME</span><strong id="elapsed">00:00:00</strong></div>
+                  <div><span>COST / MIN</span><strong id="minute-cost">$11.25</strong></div>
+                </div>
+              </div>
+              <div class="meter-controls">
+                <button type="button" class="button primary" id="start"><span class="play-icon" aria-hidden="true"></span><span id="start-label">Start meter</span></button>
+                <button type="button" class="button meter-secondary" id="end" disabled>End meeting</button>
+              </div>
+              <p class="meter-foot"><span id="meter-context">6 attendees · $675.00/hr</span><span>ESTIMATED LABOR COST</span></p>
+              <p id="meter-quip" class="meter-quip">The meter is ready. Is the agenda?</p>
+          </section>
+          <section id="setup" class="setup" aria-labelledby="setup-title">
+            <div class="setup-heading"><h2 id="setup-title">Who’s in here?</h2><span class="count-chip" id="attendee-count">6 people</span></div>
+            <div class="mode-switch" role="group" aria-label="Meeting costing mode">
+              <button type="button" id="mode-quick" aria-pressed="false">Quick</button>
+              <button type="button" id="mode-detailed" aria-pressed="true">Detailed</button>
+            </div>
+            <div class="configuration">
+              <div class="fields">
+                <div><label for="country">Rate profile</label><select id="country"></select></div>
+                <div id="preset-field"><label for="preset">Team preset</label><select id="preset"><option value="Engineering">Engineering</option><option value="Sales">Sales</option><option value="Leadership">Leadership</option><option value="Custom">Custom</option></select></div>
+              </div>
+              <p class="hint">Starter rates are illustrative, not salary benchmarks. Edit them to match your team. Changing profile reloads local rates; custom roles may need a new rate. One currency per meeting.</p>
+              <div id="quick-panel" hidden>
+                <div class="fields">
+                  <div><label for="quick-count">Number of people</label><input type="number" id="quick-count" min="1" max="1000" step="1" inputmode="numeric" required></div>
+                  <div><label for="quick-rate">Average cost / hour (<span id="quick-currency">USD</span>)</label><input type="number" id="quick-rate" min="0" max="1000000" step=".01" inputmode="decimal" required></div>
+                </div>
+              </div>
+              <div id="detailed-panel">
+                <div class="role-heading"><span>Designation</span><span>People</span><span>Cost / hr <span id="rate-unit">(USD)</span></span><span aria-hidden="true"></span></div>
+                <div class="roles" id="role-list"></div>
+                <datalist id="designations"></datalist>
+                <button class="button add" type="button" id="add-role"><span aria-hidden="true">+</span> Add designation</button>
+              </div>
+              <div id="validation" role="status" class="validation" hidden></div>
+            </div>
+            <div class="summary">
+              <div><span>Combined hourly cost</span><strong id="hourly">$675.00</strong></div>
+              <div><span>Average per person / hr</span><strong id="average">$112.50</strong></div>
+            </div>
+            <p id="lock-hint" class="lock-hint" hidden>Rate configuration is locked until you start another meeting.</p>
+          </section>
+            <section class="estimate" aria-labelledby="estimate-title" id="estimate-panel">
+              <div class="estimate-head">
+                <div><h2 id="estimate-title">Price the quick sync.</h2><p>Get the estimate before you hit Send.</p></div>
+                <div class="duration-field">
+                  <label for="duration">Duration</label>
+                  <div class="unit-input"><input type="number" id="duration" min="1" max="1440" step="1" inputmode="numeric" value="30" required><span>min</span></div>
+                </div>
+              </div>
+              <div class="estimate-main">
+                <strong id="estimated-cost">$337.50</strong>
+                <span id="person-hours">3 person-hours</span>
+              </div>
+              <div id="breakdown" class="breakdown" aria-hidden="true"></div>
+              <div id="breakdown-legend" class="breakdown-legend"></div>
+            </section>
+        </div>
+        <section class="receipt-wrap" id="receipt-section" aria-labelledby="receipt-heading" hidden>
+          <div class="receipt-title"><div><h2 id="receipt-heading" tabindex="-1">Your meeting receipt</h2><p>An itemized bill for all that alignment.</p></div><button type="button" class="button primary" id="reset">Start another meeting</button></div>
+          <article class="receipt" id="receipt">
+            <header><h3>THIS MEETING COSTS.</h3><p>ESTIMATED MEETING RECEIPT</p><p id="receipt-profile"></p></header>
+            <div class="receipt-meta"><span id="receipt-duration"></span><span id="receipt-people"></span></div>
+            <ul id="receipt-items"></ul>
+            <div class="receipt-total"><span>TOTAL ESTIMATED COST</span><strong id="receipt-total"></strong></div>
+            <p class="receipt-question">Hope we aligned.</p>
+            <p class="receipt-disclaimer">Line amounts rounded independently. Based on configured rates; not actual financial loss.</p>
+          </article>
+          <div class="receipt-actions"><button class="button solid" type="button" id="download">Download PNG</button><button class="button outline" type="button" id="copy">Copy text</button></div>
+          <p class="action-status" id="copy-status" role="status"></p>
+        </section>
+      </main>
+      <footer class="site-footer">
+        <span>Free to use. Unlike the meeting.</span>
+        <span>Estimates only · No account, tracking or uploads.</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
