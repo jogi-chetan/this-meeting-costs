@@ -8,6 +8,14 @@ import { calculateCost, MAX_COUNT, MAX_GROUPS, MAX_RATE, MeetingTimer, money, pa
 import { countries, makePreset, presets, roles, suggestedRate, type Country, type Preset } from './lib/rates';
 import { receiptPng, receiptText, type Receipt } from './lib/receipt';
 import { meterQuip } from './lib/voice';
+let persona=0;
+const officeNames=['Michael Scott','Dwight Schrute','Jim Halpert','Stanley Hudson'];
+const officeLines=[
+['I called this meeting to improve our meeting culture.','Someone put morale on the agenda.','We need a committee about the agenda.','This is a very expensive team-building exercise.','We are now a conference with no keynote.','I am declaring this meeting a department.'],
+['Attendance recorded. Efficiency pending.','One minute. Zero measurable victories.','I prepared a spreadsheet about this spreadsheet.','The agenda has failed its performance review.','I am filing a report against the calendar.','The conference room is now a permanent assignment.'],
+['And here we are. Again.','That could have been a notification.','I wonder if anyone would notice if I left.','This is a podcast with mandatory attendance.','I have aged visibly since the invite.','The calendar has won.'],
+['I was promised a quick meeting.','That is one minute I will not get back.','I could have finished my crossword.','My lunch is becoming a historical event.','This meeting is interfering with my retirement.','I live here now.']
+];
 import { shareCaption, shareCardPng, shareTargets, shareSummary, type ShareSummary, type ShareTarget } from './lib/share';
 import { initWall } from './lib/wall';
 
@@ -30,7 +38,7 @@ let detailed = makePreset('Engineering', country, nextId);
 let quick: Group = { id: nextId(), designation: 'Attendees', count: '6', rate: String(countries[country].quick) };
 let duration = '30';
 let overrides: Partial<Record<Country, Record<string, number>>> = {};
-const key = 'this-meeting-costs:v1';
+const key = 'this-meeting-costs:office-experiment:v1';
 let frozen: { groups: ValidGroup[]; currency: string; locale: string; profile: string } | null = null;
 let finalReceipt: Receipt | null = null;
 let currentShare: ShareSummary | null = null;
@@ -232,7 +240,7 @@ function tick() {
   display.classList.toggle('compact',cost.length>10);
   display.classList.toggle('extra-compact',cost.length>15);
   set('elapsed',timeLabel(ms));
-  const quip=el('meter-quip'); const line=meterQuip(timer.status,ms);
+  const quip=el('meter-quip'); const m=ms/60000; const line=timer.status==='running' ? officeLines[persona]![m>=120?5:m>=60?4:m>=30?3:m>=5?2:m>=1?1:0]! : meterQuip(timer.status,ms);
   if(quip.textContent!==line) quip.textContent=line;
 }
 function custom() { preset='Custom';select('preset').value=preset; }
@@ -466,6 +474,7 @@ button('copy-caption').addEventListener('click',async()=>{
     field.addEventListener('blur',()=>field.remove(),{once:true});
   }
 });
+for(const card of document.querySelectorAll<HTMLButtonElement>('.cast-card')) card.addEventListener('click',()=>{persona=Number(card.dataset.persona);for(const other of document.querySelectorAll<HTMLButtonElement>('.cast-card')) other.setAttribute('aria-pressed',String(other===card));set('talking-head-label',officeNames[persona]!.toUpperCase()+' / TALKING HEAD');tick();});
 options();syncControls();updateSummary();
 initWall(() => timer.status === 'running');
 setInterval(()=>{if(timer.status==='running')tick();},100);
