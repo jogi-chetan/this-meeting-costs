@@ -24,6 +24,23 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
+      - uses: actions/checkout@v4
+        with:
+          ref: experiment/office-edition
+          path: office-preview-source
+          persist-credentials: false
+      - name: Build isolated Office edition
+        working-directory: office-preview-source
+        run: |
+          npm ci
+          npm run build
+          npm test
+      - name: Assemble both sites
+        run: |
+          mkdir -p dist/office-edition
+          cp -a office-preview-source/dist/. dist/office-edition/
+          test -f dist/index.html
+          test -f dist/office-edition/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
