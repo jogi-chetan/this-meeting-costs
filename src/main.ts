@@ -426,12 +426,24 @@ async function shareImage(target?: ShareTarget, copyOnly = false) {
       // A device may reject file sharing even after canShare reports true.
     }
   }
-  const copied = await copyCard(file);
+  // Start clipboard write while this document still has focus. Open a blank
+  // tab during the same click to avoid popup blocking after the await.
+  const copying = copyCard(file);
+  let popup: Window | null = null;
+  if (target && !copyOnly) {
+    try { popup = window.open('about:blank', '_blank'); if (popup) popup.opener = null; } catch { /* manual link remains */ }
+  }
+  const copied = await copying;
+  if (shareFile !== file) { popup?.close(); return; }
+  let opened = false;
+  if (popup && target) {
+    try { popup.location.replace(shareTargets[target].url); opened = true; } catch { popup.close(); }
+  }
   if (shareFile!==file) return;
   const destination = target ? shareTargets[target].label : 'your social app';
   if (copied) {
     set('share-status',copyOnly?'Receipt image copied. Paste it into a post or chat.':
-      'Receipt image copied. Open '+destination+' and paste it, or download the card to attach it.');
+      'Receipt image copied. '+(opened ? 'Paste it into '+destination+' (Ctrl+V or Cmd+V).' : 'Open '+destination+' and paste it, or download the card to attach it.'));
   } else {
     downloadShareCard();
     set('share-status','Receipt image prepared for download. Attach the PNG in '+destination+'.');
