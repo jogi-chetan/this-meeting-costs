@@ -75,7 +75,7 @@ test('mobile fit and automated accessibility checks in ready and receipt states'
 
 test('no external runtime calls and receipt copy',async({page,context,browserName})=>{
   const external:string[]=[];
-  page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173')&&!r.url().startsWith('data:')) external.push(r.url());});
+  page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173')&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:http://127.0.0.1:4173/')) external.push(r.url());});
   if(browserName==='chromium') await context.grantPermissions(['clipboard-read','clipboard-write']);
   await page.goto('/');
   await page.getByRole('button',{name:'Start meter'}).click();
@@ -84,4 +84,53 @@ test('no external runtime calls and receipt copy',async({page,context,browserNam
   await expect(page.locator('#copy-status')).toContainText(/Receipt copied|Copy the selected/);
   if(browserName==='chromium') expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('THIS MEETING COSTS.');
   expect(external).toEqual([]);
+});
+
+test('finished hour generates a private-by-design social card, links and download fallback',async({page,context,browserName})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+  });
+  if(browserName==='chromium') await context.grantPermissions(['clipboard-read','clipboard-write']);
+  const started=new Date('2027-01-01T10:00:00Z');
+  await page.clock.setFixedTime(started);
+  await page.goto('/');
+  await expect(page.getByRole('heading',{name:'Share the damage.'})).toBeHidden();
+  await page.getByRole('button',{name:'Start meter'}).click();
+  await page.clock.setFixedTime(new Date(started.getTime()+3600000));
+  await page.getByRole('button',{name:'End meeting'}).click();
+  await expect(page.locator('#receipt-total')).toHaveText('$675.00');
+  const card=page.locator('#share-preview');
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('alt',/\$675\.00.*01:00:00.*6 attendees/);
+  await expect.poll(()=>card.evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([1080,1080]);
+  const x=new URL((await page.getByRole('link',{name:'X / Twitter'}).getAttribute('href'))!);
+  const wa=new URL((await page.getByRole('link',{name:'WhatsApp'}).getAttribute('href'))!);
+  const fb=new URL((await page.getByRole('link',{name:'Facebook'}).getAttribute('href'))!);
+  expect(x.searchParams.get('text')).toContain('$675.00 (USD) in 01:00:00 with 6 people');
+  expect(wa.searchParams.get('text')).toContain('$675.00 (USD)');
+  expect(wa.searchParams.get('text')).not.toMatch(/VP|Developer|Project Manager/);
+  expect(fb.searchParams.get('u')).toBe('http://127.0.0.1:4173/');
+  await page.getByRole('button',{name:'Copy caption'}).click();
+  await expect(page.locator('#share-status')).toContainText(/Caption copied|Copy the selected/);
+  if(browserName==='chromium') expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('$675.00');
+  const pending=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Instagram',exact:true}).click();
+  expect((await pending).suggestedFilename()).toBe('this-meeting-costs-share.png');
+  await page.getByRole('button',{name:'Start another meeting'}).click();
+  await expect(page.getByRole('heading',{name:'Share the damage.'})).toBeHidden();
+  await expect(card).not.toHaveAttribute('src', /blob:/);
+});
+
+test('Instagram invokes native share when file sharing is supported',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async (data:ShareData)=>{
+      document.body.dataset.sharedFile=data.files?.[0]?.name;
+    }});
+  });
+  await page.goto('/');
+  await page.getByRole('button',{name:'Start meter'}).click();
+  await page.getByRole('button',{name:'End meeting'}).click();
+  await page.getByRole('button',{name:'Instagram',exact:true}).click();
+  await expect(page.locator('body')).toHaveAttribute('data-shared-file','this-meeting-costs-share.png');
 });

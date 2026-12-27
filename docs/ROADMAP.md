@@ -12,6 +12,11 @@
 - [ ] Enable Pages deployment and push source
 - [ ] Verify public URL and launch
 
+## v0.3 — Share the damage
+- [x] Aggregate social card and prefilled captions from the finished timer
+- [x] X, WhatsApp, Facebook and Instagram sharing flows
+- [ ] Custom domain (owner decision)
+
 ## v1.1 candidates
 Mixed-country attendees with explicit FX conversions, annual compensation / fully loaded cost utility, reusable teams.
 

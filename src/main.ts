@@ -8,6 +8,7 @@ import { calculateCost, MAX_COUNT, MAX_GROUPS, MAX_RATE, MeetingTimer, money, pa
 import { countries, makePreset, presets, roles, suggestedRate, type Country, type Preset } from './lib/rates';
 import { receiptPng, receiptText, type Receipt } from './lib/receipt';
 import { meterQuip } from './lib/voice';
+import { shareCaption, shareCardPng, shareLinks, shareSummary, type ShareSummary } from './lib/share';
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -31,6 +32,9 @@ let overrides: Partial<Record<Country, Record<string, number>>> = {};
 const key = 'this-meeting-costs:v1';
 let frozen: { groups: ValidGroup[]; currency: string; locale: string; profile: string } | null = null;
 let finalReceipt: Receipt | null = null;
+let currentShare: ShareSummary | null = null;
+let shareFile: File | null = null;
+let sharePreviewUrl: string | null = null;
 const colors = ['#ad7328', '#687058', '#9b8262', '#44584b', '#8c8d79', '#b29472'];
 const knownCountry = (c: unknown): c is Country => typeof c === 'string' && Object.hasOwn(countries, c);
 const isPreset = (p: unknown): p is Preset | 'Custom' => typeof p === 'string' && (p === 'Custom' || Object.hasOwn(presets, p));
@@ -318,13 +322,14 @@ function showReceipt(r:Receipt) {
     value.textContent=cur(calculateCost(g.count*g.rate,r.elapsedMs));li.append(label,rate,value);list.append(li);
   }
   el('receipt-section').hidden=false;el('receipt-heading').focus();
+  void prepareShare(r);
 }
 button('end').addEventListener('click',()=>{
   if(!frozen||!(timer.status==='running'||timer.status==='paused'))return;
   timer.end();finalReceipt={...frozen,elapsedMs:timer.elapsed()};updateState();tick();showReceipt(finalReceipt);
 });
 button('reset').addEventListener('click',()=>{
-  timer.reset();frozen=null;finalReceipt=null;el('receipt-section').hidden=true;set('copy-status','');updateSummary();button('start').focus();
+  timer.reset();frozen=null;finalReceipt=null;clearShare();el('receipt-section').hidden=true;set('copy-status','');updateSummary();button('start').focus();
 });
 button('copy').addEventListener('click',async()=>{
   if(!finalReceipt)return;
@@ -346,6 +351,72 @@ button('download').addEventListener('click',async()=>{
     setTimeout(()=>URL.revokeObjectURL(url),60_000);set('copy-status','Receipt image prepared.');
   } catch {set('copy-status','Could not generate the image. You can copy the receipt instead.');}
   finally{button('download').disabled=false;}
+});
+function clearShare() {
+  currentShare=null;shareFile=null;
+  if(sharePreviewUrl) URL.revokeObjectURL(sharePreviewUrl);
+  sharePreviewUrl=null;
+  const img=el<HTMLImageElement>('share-preview');img.hidden=true;img.removeAttribute('src');img.alt='';
+  el('share-card-placeholder').hidden=false;set('share-card-placeholder','Preparing your share card…');
+  for(const id of ['share-x','share-whatsapp','share-facebook']) el(id).removeAttribute('href');
+  button('share-instagram').disabled=true;button('download-card').disabled=true;
+  set('share-status','');
+}
+async function prepareShare(r: Receipt) {
+  clearShare();
+  const summary=shareSummary(r,window.location.href);
+  currentShare=summary;
+  const links=shareLinks(summary);
+  el<HTMLAnchorElement>('share-x').href=links.x;
+  el<HTMLAnchorElement>('share-whatsapp').href=links.whatsapp;
+  el<HTMLAnchorElement>('share-facebook').href=links.facebook;
+  try {
+    const image=await shareCardPng(summary);
+    if(currentShare!==summary) return;
+    shareFile=new File([image],'this-meeting-costs-share.png',{type:'image/png'});
+    sharePreviewUrl=URL.createObjectURL(shareFile);
+    const img=el<HTMLImageElement>('share-preview');
+    img.alt=`This meeting cost an estimated ${summary.cost} (${summary.currency}) in ${summary.duration}, ${summary.attendees} attendees. Hope we aligned.`;
+    img.src=sharePreviewUrl;img.hidden=false;
+    el('share-card-placeholder').hidden=true;
+    button('share-instagram').disabled=false;button('download-card').disabled=false;
+  } catch {
+    if(currentShare===summary) {
+      set('share-card-placeholder','Image unavailable. You can still share or copy your result.');
+      set('share-status','Could not generate the share card.');
+    }
+  }
+}
+function downloadShareCard() {
+  if(!shareFile||!sharePreviewUrl)return;
+  const a=document.createElement('a');a.href=sharePreviewUrl;a.download=shareFile.name;a.click();
+}
+button('download-card').addEventListener('click',()=>{
+  downloadShareCard();set('share-status','Share card prepared for download.');
+});
+button('share-instagram').addEventListener('click',async()=>{
+  if(!shareFile)return;
+  try {
+    // The File is already prepared, so the native share call retains user activation.
+    if(navigator.share && navigator.canShare?.({files:[shareFile]})){
+      await navigator.share({files:[shareFile]});
+      set('share-status','Share menu completed.');return;
+    }
+  } catch(e) {
+    if(e instanceof DOMException && e.name==='AbortError')return;
+  }
+  downloadShareCard();set('share-status','Share card downloaded. Upload it to Instagram as a post or story.');
+});
+button('copy-caption').addEventListener('click',async()=>{
+  if(!currentShare)return;
+  const value=shareCaption(currentShare);
+  try {await navigator.clipboard.writeText(value);set('share-status','Caption copied. Paste it into your post.');}
+  catch {
+    const field=document.createElement('textarea');field.value=value;field.setAttribute('aria-label','Share caption');el('share-status').before(field);field.focus();field.select();
+    try {if(document.execCommand('copy')){field.remove();set('share-status','Caption copied. Paste it into your post.');button('copy-caption').focus();return;}} catch { /* manual copy */ }
+    set('share-status','Copy the selected caption manually.');
+    field.addEventListener('blur',()=>field.remove(),{once:true});
+  }
 });
 options();syncControls();updateSummary();
 setInterval(()=>{if(timer.status==='running')tick();},100);

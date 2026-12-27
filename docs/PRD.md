@@ -16,6 +16,7 @@ Meetings consume collective time, and attendee count alone hides differences in 
 | Planned estimate | Enter duration 1–1440 minutes, see total, person-hours and breakdown. |
 | Meter | Start, pause, resume, end. Config locked after start, cost calculated from elapsed running time. |
 | Receipt | After end, see itemized role costs, attendees, duration, rate profile, estimated total, and copy text/download PNG. |
+| Social sharing | After end, generate a square aggregate card and caption with total estimated cost, elapsed duration, headcount and site URL. X and WhatsApp prefill result text; Facebook opens link sharing with separate caption copy; Instagram uses native file share when supported or image download. |
 | Privacy | No account, tracking or backend; draft preferences kept on device; running meetings reset upon reload. |
 | Accessibility | Semantic labels, keyboard access, focus states, responsive to 320px, contrast, no rapidly announced totals. |
 

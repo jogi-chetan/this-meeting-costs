@@ -4,6 +4,7 @@ Static Vite site, strict TypeScript and CSS, zero runtime network requests. Font
 
 - model.ts: input validation, weighted summary, cost, currency formatting, timestamp-driven meeting state machine.
 - rates.ts: independently editable static starter rate cards, designation library and presets. All values unverified illustrative examples.
+- share.ts: aggregate summaries, encoded share links and square Canvas PNG card. No account integration; only intentional outbound share actions, no automatic posting.
 - receipt.ts: text export and high-resolution Canvas PNG generation.
 - main.ts: native HTML input bindings, rendering, local-storage v1 draft and role rate preferences, immutable meeting snapshot.
 - styles/main.css: responsive visual system.

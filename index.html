@@ -96,6 +96,7 @@
         </div>
         <section class="receipt-wrap" id="receipt-section" aria-labelledby="receipt-heading" hidden>
           <div class="receipt-title"><div><h2 id="receipt-heading" tabindex="-1">Your meeting receipt</h2><p>An itemized bill for all that alignment.</p></div><button type="button" class="button primary" id="reset">Start another meeting</button></div>
+          <div class="receipt-body"><div class="receipt-detail">
           <article class="receipt" id="receipt">
             <header><h3>THIS MEETING COSTS.</h3><p>ESTIMATED MEETING RECEIPT</p><p id="receipt-profile"></p></header>
             <div class="receipt-meta"><span id="receipt-duration"></span><span id="receipt-people"></span></div>
@@ -106,6 +107,26 @@
           </article>
           <div class="receipt-actions"><button class="button solid" type="button" id="download">Download PNG</button><button class="button outline" type="button" id="copy">Copy text</button></div>
           <p class="action-status" id="copy-status" role="status"></p>
+          </div>
+          <section class="share-panel" aria-labelledby="share-heading">
+            <h3 id="share-heading">Share the damage.</h3>
+            <p>Let the internet know how that quick sync went.</p>
+            <div class="share-preview"><img id="share-preview" alt="" hidden><p id="share-card-placeholder">Preparing your share card…</p></div>
+            <p class="share-note">Shares only the total, duration and number of attendees. No roles or individual rates.</p>
+            <div class="share-grid" aria-label="Share on social media">
+              <a class="button solid" id="share-x" target="_blank" rel="noopener noreferrer">X / Twitter</a>
+              <a class="button solid" id="share-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              <a class="button outline" id="share-facebook" target="_blank" rel="noopener noreferrer" aria-describedby="facebook-help">Facebook</a>
+              <button class="button outline" type="button" id="share-instagram" aria-describedby="instagram-help" disabled>Instagram</button>
+            </div>
+            <p class="share-note" id="facebook-help">Facebook opens the site link; copy the caption below to add your result.</p>
+            <p class="share-note" id="instagram-help">Instagram: use your device’s share menu or download the image to upload.</p>
+            <div class="share-grid share-utilities">
+              <button class="button outline" type="button" id="copy-caption">Copy caption</button>
+              <button class="button outline" type="button" id="download-card" disabled>Download card</button>
+            </div>
+            <p class="action-status" id="share-status" role="status"></p>
+          </section></div>
         </section>
       </main>
       <footer class="site-footer">

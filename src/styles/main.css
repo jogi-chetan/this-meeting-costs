@@ -222,3 +222,23 @@ input[aria-invalid=true] {border-color:#a5291f; box-shadow:0 0 0 1px #a5291f;}
   .summary > div:first-child strong {font-size:20px;}
 }
 .meter-quip {color:#d7d8cb; font:400 12px/1.5 var(--mono); margin:15px 2px 0; padding-top:13px; border-top:1px solid #43483c; min-height:38px;}
+/* Public summary, visually distinct from the private itemized receipt. */
+.receipt-body {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;max-width:920px;margin:0 auto;align-items:start;}
+.receipt-detail {min-width:0;}
+.share-panel {min-width:0;max-width:440px;width:100%;margin:0 auto;background:var(--paper-light);border:1px solid var(--line);border-radius:8px;padding:20px;text-align:left;}
+.share-panel h3 {font-size:23px;letter-spacing:-.045em;line-height:1.15;margin:0 0 5px;}
+.share-panel > p {margin:5px 0 14px;font-size:12px;color:var(--muted);}
+.share-preview {background:#eae8df;display:grid;place-items:center;aspect-ratio:1;overflow:hidden;border:1px solid var(--line);border-radius:4px;max-width:320px;margin:16px auto;}
+.share-preview img {width:100%;height:100%;object-fit:contain;display:block;}
+.share-preview p {font-size:12px;text-align:center;padding:10px;}
+.share-panel .share-note {font-size:11px;line-height:1.5;margin:9px 0;}
+.share-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:12px 0;}
+.share-grid .button {text-decoration:none;min-width:0;font-size:13px;padding:10px 6px;min-height:44px;}
+.share-grid a:hover,.share-grid button:not(:disabled):hover {filter:brightness(.92);}
+.share-utilities {margin-top:15px;border-top:1px solid var(--line);padding-top:15px;margin-bottom:0;}
+.share-panel .action-status {margin:9px 0 0;}
+.share-panel textarea {font:400 13px var(--mono);width:100%;min-height:120px;}
+@media(max-width:760px){.receipt-body{grid-template-columns:minmax(0,1fr);gap:14px;}.receipt-detail{width:100%;}}
+@media(max-width:400px){.share-panel{padding:13px;}.share-panel h3{font-size:21px;}}
+
+.share-grid a.outline {color:var(--ink);}

@@ -26,6 +26,7 @@ Open the local URL Vite prints. No account, server database, runtime API or anal
 - Eight local-currency rate profiles: US, India, UK, Germany, Singapore, UAE, Canada and Australia.
 - Estimated cost for a planned duration, a live timestamp-driven meter, pause/resume, end and reset.
 - An itemized receipt, copyable as text or downloadable as PNG.
+- A privacy-preserving social share card with X/Twitter and WhatsApp prefilled results, Facebook link + copyable caption, and Instagram native image sharing or PNG download. No roles or individual rates in the public card.
 - Draft settings and edited role rates stay in local browser storage. Sessions do not persist across a page reload.
 
 All preset values are **illustrative starting inputs**, not verified salary, compensation, employment-cost or foreign-exchange data. Customize them to reflect your own estimates. Changing country changes the rate profile and currency, not the exchange rate. The app does not imply an expensive meeting is wasteful, and estimated labor cost is not actual financial loss.

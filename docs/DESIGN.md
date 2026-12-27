@@ -18,6 +18,9 @@ Retro-industrial minimalism: physical taxi display with amber mono numerals agai
 ## Layout
 Desktop: prominent meter and estimate at left, setup at right. Mobile: meter, setup, estimate, then receipt. Visible labels, one-column flow at <=870px. No illustrations, gradients or distracting animation; the interface itself is the product.
 
+## Social receipt
+Keep the detailed receipt separate from the public square card. Carbon meter, amber cost, duration, headcount and punchline; never include role names or salary rates. Show the card before sharing. Clearly explain Facebook link/caption and Instagram file-sharing constraints.
+
 ## States
 Standby → running → paused ⇄ running → complete → new meeting. End is possible from running or paused. Settings cannot change after start. A new meeting keeps the setup and clears elapsed time.
 
