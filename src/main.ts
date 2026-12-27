@@ -8,7 +8,8 @@ import { calculateCost, MAX_COUNT, MAX_GROUPS, MAX_RATE, MeetingTimer, money, pa
 import { countries, makePreset, presets, roles, suggestedRate, type Country, type Preset } from './lib/rates';
 import { receiptPng, receiptText, type Receipt } from './lib/receipt';
 import { meterQuip } from './lib/voice';
-import { shareCaption, shareCardPng, shareLinks, shareSummary, type ShareSummary } from './lib/share';
+import { shareCaption, shareCardPng, shareTargets, shareSummary, type ShareSummary, type ShareTarget } from './lib/share';
+import { initWall } from './lib/wall';
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -352,24 +353,31 @@ button('download').addEventListener('click',async()=>{
   } catch {set('copy-status','Could not generate the image. You can copy the receipt instead.');}
   finally{button('download').disabled=false;}
 });
+const imageButtons = ['share-card', 'copy-image', 'download-card', ...Object.keys(shareTargets).map(t => 'share-'+t)];
+function resetShareOpen() {
+  const link = el<HTMLAnchorElement>('share-open');
+  link.hidden = true; link.removeAttribute('href');
+}
+function showShareOpen(target: ShareTarget) {
+  const link = el<HTMLAnchorElement>('share-open');
+  link.href = shareTargets[target].url;
+  link.textContent = 'Open ' + shareTargets[target].label + ' ↗';
+  link.hidden = false;
+}
 function clearShare() {
   currentShare=null;shareFile=null;
   if(sharePreviewUrl) URL.revokeObjectURL(sharePreviewUrl);
   sharePreviewUrl=null;
   const img=el<HTMLImageElement>('share-preview');img.hidden=true;img.removeAttribute('src');img.alt='';
   el('share-card-placeholder').hidden=false;set('share-card-placeholder','Preparing your share card…');
-  for(const id of ['share-x','share-whatsapp','share-facebook']) el(id).removeAttribute('href');
-  button('share-instagram').disabled=true;button('download-card').disabled=true;
+  for(const id of imageButtons) button(id).disabled=true;
+  resetShareOpen();
   set('share-status','');
 }
 async function prepareShare(r: Receipt) {
   clearShare();
   const summary=shareSummary(r,window.location.href);
   currentShare=summary;
-  const links=shareLinks(summary);
-  el<HTMLAnchorElement>('share-x').href=links.x;
-  el<HTMLAnchorElement>('share-whatsapp').href=links.whatsapp;
-  el<HTMLAnchorElement>('share-facebook').href=links.facebook;
   try {
     const image=await shareCardPng(summary);
     if(currentShare!==summary) return;
@@ -379,10 +387,10 @@ async function prepareShare(r: Receipt) {
     img.alt=`This meeting cost an estimated ${summary.cost} (${summary.currency}) in ${summary.duration}, ${summary.attendees} attendees. Hope we aligned.`;
     img.src=sharePreviewUrl;img.hidden=false;
     el('share-card-placeholder').hidden=true;
-    button('share-instagram').disabled=false;button('download-card').disabled=false;
+    for(const id of imageButtons) button(id).disabled=false;
   } catch {
     if(currentShare===summary) {
-      set('share-card-placeholder','Image unavailable. You can still share or copy your result.');
+      set('share-card-placeholder','Image unavailable. You can still copy the caption or full receipt.');
       set('share-status','Could not generate the share card.');
     }
   }
@@ -394,19 +402,47 @@ function downloadShareCard() {
 button('download-card').addEventListener('click',()=>{
   downloadShareCard();set('share-status','Share card prepared for download.');
 });
-button('share-instagram').addEventListener('click',async()=>{
-  if(!shareFile)return;
+async function copyCard(file: File): Promise<boolean> {
   try {
-    // The File is already prepared, so the native share call retains user activation.
-    if(navigator.share && navigator.canShare?.({files:[shareFile]})){
-      await navigator.share({files:[shareFile]});
-      set('share-status','Share menu completed.');return;
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') return false;
+    await navigator.clipboard.write([new ClipboardItem({'image/png':file})]);
+    return true;
+  } catch { return false; }
+}
+async function shareImage(target?: ShareTarget, copyOnly = false) {
+  const file = shareFile;
+  if (!file) return;
+  resetShareOpen();set('share-status','');
+  if (!copyOnly) {
+    try {
+      // Prepared before the click to preserve direct user activation.
+      if (navigator.share && navigator.canShare?.({files:[file]})) {
+        await navigator.share({files:[file]});
+        if (shareFile===file) set('share-status','Share menu closed. Your device handles the rest.');
+        return;
+      }
+    } catch (error) {
+      if (shareFile!==file || (error instanceof DOMException && error.name==='AbortError')) return;
+      // A device may reject file sharing even after canShare reports true.
     }
-  } catch(e) {
-    if(e instanceof DOMException && e.name==='AbortError')return;
   }
-  downloadShareCard();set('share-status','Share card downloaded. Upload it to Instagram as a post or story.');
-});
+  const copied = await copyCard(file);
+  if (shareFile!==file) return;
+  const destination = target ? shareTargets[target].label : 'your social app';
+  if (copied) {
+    set('share-status',copyOnly?'Receipt image copied. Paste it into a post or chat.':
+      'Receipt image copied. Open '+destination+' and paste it, or download the card to attach it.');
+  } else {
+    downloadShareCard();
+    set('share-status','Receipt image prepared for download. Attach the PNG in '+destination+'.');
+  }
+  if(target) showShareOpen(target);
+}
+button('share-card').addEventListener('click',()=>void shareImage());
+button('copy-image').addEventListener('click',()=>void shareImage(undefined,true));
+for (const target of Object.keys(shareTargets) as ShareTarget[]) {
+  button('share-'+target).addEventListener('click',()=>void shareImage(target));
+}
 button('copy-caption').addEventListener('click',async()=>{
   if(!currentShare)return;
   const value=shareCaption(currentShare);
@@ -419,5 +455,6 @@ button('copy-caption').addEventListener('click',async()=>{
   }
 });
 options();syncControls();updateSummary();
+initWall(() => timer.status === 'running');
 setInterval(()=>{if(timer.status==='running')tick();},100);
 document.addEventListener('visibilitychange',tick);

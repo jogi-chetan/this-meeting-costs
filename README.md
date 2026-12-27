@@ -58,3 +58,8 @@ The relative Vite base supports deployment as a GitHub Pages project site.
 - [Codex project guidance](AGENTS.md)
 
 Source license: [MIT](LICENSE). Bundled font packages use their own SIL Open Font License.
+
+### v0.4 / v0.5
+The receipt's public card is a 1080×1080 PNG rendered locally from aggregate values only. Share it through the browser's native file share sheet, or copy/download the image and open a platform to attach it. The OS controls which destinations are available; the site cannot select one or guarantee an upload.
+
+The Wall of Wasted Time is a small curated collection of actual public posts. Original platform embeds load only when the visitor opts in; every card links directly to its source, even if an embed is blocked or removed. No scraping, copied screenshots, invented posts, or paid social APIs. To refresh, review and update `src/lib/wall-data.ts` and its curation date. The X sources are linked from [Owl Labs' meeting tweet roundup](https://resources.owllabs.com/blog/tweets-about-meetings).

@@ -24,3 +24,16 @@ Mixed-country attendees with explicit FX conversions, annual compensation / full
 Mid-meeting attendance changes, annual recurring-meeting cost.
 
 Keep v1 small. Prioritize rate credibility, mobile input ergonomics, and actual user feedback.
+
+## v0.4 — Share the damage (image first)
+- [x] Share the actual aggregate PNG via the native share sheet; include LinkedIn.
+- [x] Image clipboard and PNG download fallback with explicit platform destinations.
+- [ ] Physical-device checks of installed apps (native menus are OS-controlled).
+
+## v0.5 — Wall of wasted time
+- [x] Curated LinkedIn, X and Reddit sources; original embeds on explicit opt-in.
+- [x] Horizontal carousel, pause/previous/next, reduced-motion support.
+- [ ] Weekly curation: review the source posts and replace dead or stale links in `src/lib/wall-data.ts`; update curatedOn. No automated scraping or paid social API.
+
+## Future experiments — Department of unnecessary AI meetings
+A separate agent collaboration meter: tokens, tool calls, compute and latency costs (not human wages). Validate whether agent-to-agent meetings even become a real workflow first.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shareCaption, shareLinks, shareSummary } from '../../src/lib/share';
+import { shareCaption, shareTargets, shareSummary } from '../../src/lib/share';
 import type { Receipt } from '../../src/lib/receipt';
 
 const receipt: Receipt = {
@@ -14,14 +14,12 @@ describe('public meeting sharing',()=>{
     expect(caption).toContain('$425.00 (USD) in 01:00:00 with 4 people');
     expect(caption).not.toMatch(/Confidential|Secret|private|200|75/);
   });
-  it('encodes each platform correctly including non-ASCII currency',()=>{
-    const summary=shareSummary({...receipt,currency:'INR',locale:'en-IN'},'https://jogi-chetan.github.io/this-meeting-costs/');
-    const links=shareLinks(summary);
-    const x=new URL(links.x), wa=new URL(links.whatsapp), fb=new URL(links.facebook);
-    expect(x.origin).toBe('https://twitter.com');
-    expect(x.searchParams.get('text')).toContain('₹425.00');
-    expect(x.searchParams.get('url')).toBe(summary.url);
-    expect(wa.searchParams.get('text')).toBe(shareCaption(summary));
-    expect([...fb.searchParams.entries()]).toEqual([['u',summary.url]]);
+  it('has five safe, explicit platform destinations with no receipt data in the URL',()=>{
+    expect(Object.keys(shareTargets)).toEqual(['x','whatsapp','linkedin','facebook','instagram']);
+    for(const target of Object.values(shareTargets)){
+      const url=new URL(target.url);
+      expect(url.protocol).toBe('https:');
+      expect(url.search).toBe('');
+    }
   });
 });

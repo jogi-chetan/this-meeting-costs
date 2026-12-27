@@ -86,9 +86,10 @@ test('no external runtime calls and receipt copy',async({page,context,browserNam
   expect(external).toEqual([]);
 });
 
-test('finished hour generates a private-by-design social card, links and download fallback',async({page,context,browserName})=>{
+test('finished hour generates a private-by-design social card and download fallback',async({page,context,browserName})=>{
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async()=>{throw new Error('denied');},writeText:(value:string)=>{document.body.dataset.caption=value;return Promise.resolve();}}});
   });
   if(browserName==='chromium') await context.grantPermissions(['clipboard-read','clipboard-write']);
   const started=new Date('2027-01-01T10:00:00Z');
@@ -103,34 +104,79 @@ test('finished hour generates a private-by-design social card, links and downloa
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute('alt',/\$675\.00.*01:00:00.*6 attendees/);
   await expect.poll(()=>card.evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([1080,1080]);
-  const x=new URL((await page.getByRole('link',{name:'X / Twitter'}).getAttribute('href'))!);
-  const wa=new URL((await page.getByRole('link',{name:'WhatsApp'}).getAttribute('href'))!);
-  const fb=new URL((await page.getByRole('link',{name:'Facebook'}).getAttribute('href'))!);
-  expect(x.searchParams.get('text')).toContain('$675.00 (USD) in 01:00:00 with 6 people');
-  expect(wa.searchParams.get('text')).toContain('$675.00 (USD)');
-  expect(wa.searchParams.get('text')).not.toMatch(/VP|Developer|Project Manager/);
-  expect(fb.searchParams.get('u')).toBe('http://127.0.0.1:4173/');
   await page.getByRole('button',{name:'Copy caption'}).click();
   await expect(page.locator('#share-status')).toContainText(/Caption copied|Copy the selected/);
-  if(browserName==='chromium') expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('$675.00');
+  await expect(page.locator('body')).toHaveAttribute('data-caption',/\$675\.00/);
   const pending=page.waitForEvent('download');
   await page.getByRole('button',{name:'Instagram',exact:true}).click();
   expect((await pending).suggestedFilename()).toBe('this-meeting-costs-share.png');
+  await expect(page.locator('#share-open')).toHaveAttribute('href','https://www.instagram.com/');
   await page.getByRole('button',{name:'Start another meeting'}).click();
   await expect(page.getByRole('heading',{name:'Share the damage.'})).toBeHidden();
   await expect(card).not.toHaveAttribute('src', /blob:/);
 });
 
-test('Instagram invokes native share when file sharing is supported',async({page})=>{
+test('all six sharing buttons invoke native PNG file sharing without caption or URL',async({page})=>{
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
     Object.defineProperty(navigator,'share',{configurable:true,value:async (data:ShareData)=>{
-      document.body.dataset.sharedFile=data.files?.[0]?.name;
+      const file=data.files?.[0];
+      document.body.dataset.sharedFile=file?.name;
+      document.body.dataset.sharedType=file?.type;
+      document.body.dataset.sharedKeys=Object.keys(data).join(',');
+      document.body.dataset.sharedCount=String(Number(document.body.dataset.sharedCount||0)+1);
     }});
   });
   await page.goto('/');
   await page.getByRole('button',{name:'Start meter'}).click();
   await page.getByRole('button',{name:'End meeting'}).click();
-  await page.getByRole('button',{name:'Instagram',exact:true}).click();
-  await expect(page.locator('body')).toHaveAttribute('data-shared-file','this-meeting-costs-share.png');
+  const targets=['Share receipt image','X / Twitter','WhatsApp','LinkedIn','Facebook','Instagram'];
+  for (const [i,name] of targets.entries()){
+    await page.getByRole('button',{name,exact:true}).click();
+    await expect(page.locator('body')).toHaveAttribute('data-shared-count',String(i+1));
+    await expect(page.locator('body')).toHaveAttribute('data-shared-file','this-meeting-costs-share.png');
+    await expect(page.locator('body')).toHaveAttribute('data-shared-type','image/png');
+    await expect(page.locator('body')).toHaveAttribute('data-shared-keys','files');
+  }
+});
+
+test('desktop sharing copies the PNG and offers the destination explicitly',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+    if(typeof ClipboardItem==='undefined'){
+      Object.defineProperty(window,'ClipboardItem',{value:class {constructor(public items:Record<string,Blob>){} }});
+    }
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async (items:ClipboardItem[])=>{
+      document.body.dataset.imageCopied=String(items.length);
+    }}});
+  });
+  await page.goto('/');
+  await page.getByRole('button',{name:'Start meter'}).click();
+  await page.getByRole('button',{name:'End meeting'}).click();
+  await page.getByRole('button',{name:'LinkedIn',exact:true}).click();
+  await expect(page.locator('body')).toHaveAttribute('data-image-copied','1');
+  await expect(page.locator('#share-status')).toContainText('Receipt image copied');
+  await expect(page.locator('#share-open')).toHaveAttribute('href','https://www.linkedin.com/feed/');
+});
+
+test('wall has genuine source links, manual controls and opt-in embeds',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.route(/https:\/\/(www\.linkedin\.com|platform\.twitter\.com|embed\.reddit\.com)\//, route=>route.fulfill({contentType:'text/html',body:'<p>Provider embed</p>'}));
+  await page.goto('/');
+  const wall=page.locator('#wall-track');
+  await expect(wall.locator('article')).toHaveCount(10);
+  await expect(wall.locator('iframe')).toHaveCount(0);
+  await expect(wall.locator('a[href^="https://www.linkedin.com/posts/"]')).toHaveCount(5);
+  await expect(wall.locator('a[href^="https://x.com/"]')).toHaveCount(2);
+  await expect(wall.locator('a[href^="https://www.reddit.com/"]')).toHaveCount(3);
+  await expect(page.getByRole('button',{name:'Play wall rotation'})).toBeVisible();
+  await page.getByRole('button',{name:'Next post'}).click();
+  await expect.poll(()=>wall.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+  await page.getByRole('button',{name:'Previous post'}).click();
+  await expect.poll(()=>wall.evaluate(el=>el.scrollLeft)).toBeLessThan(4);
+  await page.getByRole('button',{name:'Load original posts'}).click();
+  await expect(wall.locator('iframe')).toHaveCount(10);
+  await expect(page.getByRole('button',{name:'Hide original embeds'})).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'Hide original embeds'}).click();
+  await expect(wall.locator('iframe')).toHaveCount(0);
 });

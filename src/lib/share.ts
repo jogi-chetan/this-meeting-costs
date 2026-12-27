@@ -32,16 +32,16 @@ export function shareCaption(s: ShareSummary) {
   return shareMessage(s) + '\n' + s.url;
 }
 
-export function shareLinks(s: ShareSummary) {
-  const x = new URL('https://twitter.com/intent/tweet');
-  x.searchParams.set('text', shareMessage(s));
-  x.searchParams.set('url', s.url);
-  const whatsapp = new URL('https://wa.me/');
-  whatsapp.searchParams.set('text', shareCaption(s));
-  const facebook = new URL('https://www.facebook.com/sharer/sharer.php');
-  facebook.searchParams.set('u', s.url);
-  return { x: x.href, whatsapp: whatsapp.href, facebook: facebook.href };
-}
+// These open destinations, not prefilled text-only shares. A browser cannot
+// force a specific native sharing target or attach a local file to a web composer.
+export const shareTargets = {
+  x: { label: 'X / Twitter', url: 'https://x.com/compose/post' },
+  whatsapp: { label: 'WhatsApp', url: 'https://web.whatsapp.com/' },
+  linkedin: { label: 'LinkedIn', url: 'https://www.linkedin.com/feed/' },
+  facebook: { label: 'Facebook', url: 'https://www.facebook.com/' },
+  instagram: { label: 'Instagram', url: 'https://www.instagram.com/' },
+} as const;
+export type ShareTarget = keyof typeof shareTargets;
 
 // A square, social-friendly graphic. Render locally with only aggregate data.
 export async function shareCardPng(s: ShareSummary): Promise<Blob> {

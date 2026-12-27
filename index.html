@@ -113,25 +113,48 @@
             <p>Let the internet know how that quick sync went.</p>
             <div class="share-preview"><img id="share-preview" alt="" hidden><p id="share-card-placeholder">Preparing your share card…</p></div>
             <p class="share-note">Shares only the total, duration and number of attendees. No roles or individual rates.</p>
-            <div class="share-grid" aria-label="Share on social media">
-              <a class="button solid" id="share-x" target="_blank" rel="noopener noreferrer">X / Twitter</a>
-              <a class="button solid" id="share-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              <a class="button outline" id="share-facebook" target="_blank" rel="noopener noreferrer" aria-describedby="facebook-help">Facebook</a>
-              <button class="button outline" type="button" id="share-instagram" aria-describedby="instagram-help" disabled>Instagram</button>
+            <button class="button primary share-primary" type="button" id="share-card" disabled>Share receipt image <span aria-hidden="true">↗</span></button>
+            <p class="share-note" id="share-help">Choose an app in your device’s share menu. If unavailable, copy or save the image and attach it to your post.</p>
+            <div class="share-grid" aria-label="Share receipt image on social media">
+              <button class="button outline" type="button" id="share-x" disabled>X / Twitter</button>
+              <button class="button outline" type="button" id="share-whatsapp" disabled>WhatsApp</button>
+              <button class="button outline" type="button" id="share-linkedin" disabled>LinkedIn</button>
+              <button class="button outline" type="button" id="share-facebook" disabled>Facebook</button>
+              <button class="button outline" type="button" id="share-instagram" disabled>Instagram</button>
             </div>
-            <p class="share-note" id="facebook-help">Facebook opens the site link; copy the caption below to add your result.</p>
-            <p class="share-note" id="instagram-help">Instagram: use your device’s share menu or download the image to upload.</p>
             <div class="share-grid share-utilities">
-              <button class="button outline" type="button" id="copy-caption">Copy caption</button>
+              <button class="button outline" type="button" id="copy-image" disabled>Copy image</button>
               <button class="button outline" type="button" id="download-card" disabled>Download card</button>
+              <button class="button outline" type="button" id="copy-caption">Copy caption</button>
             </div>
             <p class="action-status" id="share-status" role="status"></p>
+            <a class="button solid share-open" id="share-open" target="_blank" rel="noopener noreferrer" hidden>Open platform</a>
           </section></div>
+        </section>
+        <section class="wall" id="wall" aria-labelledby="wall-heading">
+          <div class="wall-header">
+            <div>
+              <p class="wall-kicker">DEPARTMENT OF UNNECESSARY MEETINGS</p>
+              <h2 id="wall-heading">Wall of wasted time<span class="brand-dot">.</span></h2>
+              <p>Apparently, it's not just your calendar.</p>
+            </div>
+            <div class="wall-controls" aria-label="Wall controls">
+              <button class="button outline" type="button" id="wall-previous" aria-label="Previous post">←</button>
+              <button class="button outline" type="button" id="wall-pause">Pause</button>
+              <button class="button outline" type="button" id="wall-next" aria-label="Next post">→</button>
+            </div>
+          </div>
+          <div class="wall-privacy">
+            <p id="wall-note">Real public posts. Load their original embeds to see the posts in their own format; this contacts the social platforms.</p>
+            <button class="button solid" type="button" id="wall-load" aria-pressed="false">Load original posts</button>
+          </div>
+          <div class="wall-track" id="wall-track" tabindex="0" role="region" aria-label="Public posts about meetings"></div>
+          <div class="wall-footer"><span id="wall-count"></span><span>Curated, not a live feed. Original posts may change or disappear.</span></div>
         </section>
       </main>
       <footer class="site-footer">
         <span>Free to use. Unlike the meeting.</span>
-        <span>Estimates only · No account, tracking or uploads.</span>
+        <span>Estimates only · No account or meeting-data uploads.</span>
       </footer>
     </div>
     <script type="module" src="/src/main.ts"></script>
