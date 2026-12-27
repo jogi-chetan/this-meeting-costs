@@ -56,7 +56,7 @@ export async function shareCardPng(s: ShareSummary): Promise<Blob> {
   ctx.fillStyle = paper; ctx.fillRect(48, 48, 984, 984);
   ctx.fillStyle = ink;
   ctx.textAlign = 'center';
-  ctx.font = '600 28px "IBM Plex Mono", monospace'; center('THIS MEETING COSTS.', 118);
+  ctx.font = '600 28px "IBM Plex Mono", monospace'; center('DEPARTMENT OF UNNECESSARY MEETINGS', 118);
   ctx.font = '700 62px Inter, sans-serif'; center('This could’ve been', 218); center('an email.', 286);
 
   ctx.fillStyle = ink; ctx.fillRect(92, 334, 896, 330);
@@ -70,10 +70,10 @@ export async function shareCardPng(s: ShareSummary): Promise<Blob> {
   ctx.fillStyle = '#e5e7d9'; ctx.font = '500 32px "IBM Plex Mono", monospace';
   center(`${s.duration}  ·  ${s.attendees} ${s.attendees === 1 ? 'person' : 'people'}`, 616, 800);
 
-  ctx.fillStyle = ink; ctx.font = '700 46px Inter, sans-serif'; center('Hope we aligned.', 757);
+  ctx.fillStyle = ink; ctx.font = '700 46px Inter, sans-serif'; center('OFFICIAL INCIDENT REPORT', 757);
   ctx.fillStyle = '#5f6258'; ctx.font = '400 24px Inter, sans-serif'; center('Estimated labor cost · Not actual financial loss', 804);
   ctx.strokeStyle = '#b8b8ac'; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(92, 854); ctx.lineTo(988, 854); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = ink; ctx.font = '600 29px "IBM Plex Mono", monospace'; center('Free to use. Unlike the meeting.', 919);
+  ctx.fillStyle = '#a03830'; ctx.font = '600 29px "IBM Plex Mono", monospace'; center('SHOULD HAVE BEEN AN EMAIL', 919);
   ctx.fillStyle = '#5f6258'; ctx.font = '400 23px "IBM Plex Mono", monospace'; center(s.url.replace(/^https?:\/\//, ''), 966);
   return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not create share image.')), 'image/png'));
 }
